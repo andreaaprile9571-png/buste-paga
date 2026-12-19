@@ -58,8 +58,8 @@
     let cand = mens ? items.filter(i => i.y < mens.y && i.y > mens.y - 25 && i.x < mens.x + 80) : [];
     if (!cand.length) cand = items.filter(i => MESI.some(m => i.u.startsWith(m)) || /TREDICES|QUATTORDICES/.test(i.u));
     for (const c of cand) {
-      if (/TREDICES|13\^?MENS/.test(c.u)) { out.tipo = 'tredicesima'; out.mese = 12; }
-      else if (/QUATTORDICES|14\^?MENS/.test(c.u)) { out.tipo = 'quattordicesima'; out.mese = 6; }
+      if (/TREDICES|^13\^?A?MENS/.test(c.u)) { out.tipo = 'tredicesima'; out.mese = 12; }
+      else if (/QUATTORDICES|^14\^?A?MENS/.test(c.u)) { out.tipo = 'quattordicesima'; out.mese = 6; }
       const m = MESI.findIndex(x => c.u.startsWith(x));
       if (m >= 0 && out.tipo === 'ordinaria') out.mese = m + 1;
       if (out.mese) {
