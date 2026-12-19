@@ -49,6 +49,21 @@ label{display:block;font-size:13px;color:var(--mute)}
 .drop button.pri{background:#141414;color:#fff}
 .drop small{color:#444}
 @media(max-width:760px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
+.hero .wrap{display:block;padding-block:clamp(22px,4vw,40px)}
+#find{margin-top:12px}
+.drop{min-height:0;padding:22px;background:var(--card);color:var(--ink);border-color:var(--ink)}
+.drop button{border-color:var(--ink)}.drop button.pri{background:var(--ink);color:var(--bg)}.drop small{color:var(--mute)}
+body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+.tabs{position:fixed;inset-inline:0;bottom:0;z-index:5;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabs a{display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 4px 8px;min-height:60px;color:var(--mute);text-decoration:none;font-size:13px;font-weight:600;position:relative}
+.tabs a svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.tabs a[aria-current=page]{color:var(--ink)}
+.tabs a[aria-current=page] svg{stroke:var(--acc)}
+.tabs b{position:absolute;top:5px;left:calc(50% + 8px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--acc);color:#141414;font-size:11px;line-height:18px;text-align:center}
+.yb{display:grid;grid-template-columns:4em minmax(0,1fr) auto;gap:10px;align-items:center;margin:6px 0;font-size:15px}
+.yb div{height:22px;border-radius:0 4px 4px 0;background:var(--s1)}
+.yb span:last-child{font-weight:600}
+@media(min-width:900px){.tabs{top:auto}}
 /* figures */
 .figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0;border-bottom:1px solid var(--line)}
 .fig{padding:22px 18px;border-inline-end:1px solid var(--line)}
@@ -98,59 +113,71 @@ footer{padding:28px 0 48px;font-size:14px;color:var(--mute)}
 <body>
 <header class="hero">
  <div class="wrap">
-  <div>
-   <h1 style="display:flex;align-items:center;gap:14px"><img src="icons/icon.svg" alt="" width="52" height="52" style="border-radius:12px;box-shadow:0 0 0 2px #141414">Le mie buste paga</h1>
-   <p>Carica il cedolino in PDF: stipendio, TFR, ferie e permessi vengono letti, archiviati mese per mese e controllati.</p>
-   <div id="find" aria-live="polite">Caricamento dati…</div>
-  </div>
-  <div class="drop" id="drop">
-   <svg viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="#141414" stroke-width="3"><path d="M14 6h26l12 12v40H14z"/><path d="M40 6v12h12"/><path d="M22 30h20M22 38h20M22 46h12"/><circle cx="46" cy="48" r="10" fill="#ff4a1c" stroke="#141414"/><path d="M46 43v10M41 48l5-5 5 5" stroke="#141414"/></svg>
-   <strong>Carica qui le buste paga</strong>
-   <small>PDF o foto, anche più file insieme. Dal computer puoi anche trascinarli qui.</small>
-   <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
-    <button class="pri" id="pick">Scegli i file</button>
-    <button id="manual">Inserisci a mano</button>
-   </div>
-   <input type="file" id="file" accept="application/pdf,image/*" multiple hidden>
-  </div>
+  <h1 style="display:flex;align-items:center;gap:14px"><img src="icons/icon.svg" alt="" width="52" height="52" style="border-radius:12px;box-shadow:0 0 0 2px #141414">Le mie buste paga</h1>
+  <div id="find" aria-live="polite">Caricamento dati…</div>
  </div>
 </header>
 
-<div class="wrap">
- <div id="figs" class="figs"></div>
- <div id="note"></div>
- <div id="pending"></div>
-</div>
+<div class="wrap"><div id="note"></div></div>
 
-<section class="band" id="anomalie">
- <div class="wrap">
-  <h2 id="anH">Anomalie</h2>
-  <p class="muted" style="margin:0">Controlli automatici: saldi di ferie e permessi, TFR, netto e lordo rispetto agli ultimi mesi, mesi mancanti.</p>
-  <div id="anList"></div>
- </div>
-</section>
-
-<section id="grafici">
- <div class="wrap">
-  <h2>Andamento nel tempo</h2>
-  <div class="ctrl" role="group" aria-label="Periodo">
-   <button class="sm" data-r="12" aria-pressed="false">12 mesi</button>
-   <button class="sm" data-r="24" aria-pressed="false">24 mesi</button>
-   <button class="sm" data-r="0" aria-pressed="true">Tutto</button>
+<main id="v-home" data-view="home">
+ <div class="wrap"><div id="figs" class="figs"></div></div>
+ <section id="grafici">
+  <div class="wrap">
+   <h2>Andamento nel tempo</h2>
+   <div class="ctrl" role="group" aria-label="Periodo">
+    <button class="sm" data-r="12" aria-pressed="false">12 mesi</button>
+    <button class="sm" data-r="24" aria-pressed="false">24 mesi</button>
+    <button class="sm" data-r="0" aria-pressed="true">Tutto</button>
+   </div>
+   <div class="charts" id="charts"></div>
   </div>
-  <div class="charts" id="charts"></div>
- </div>
-</section>
+ </section>
+ <section class="band" id="statistiche">
+  <div class="wrap">
+   <h2>Statistiche per anno</h2>
+   <p class="muted" style="margin:0 0 12px">Totali di tutte le buste dell'anno, tredicesima e quattordicesima comprese.</p>
+   <div id="yearBars"></div>
+   <div class="scroll"><table class="stack" id="stats"></table></div>
+  </div>
+ </section>
+</main>
 
-<section class="band" id="archivio">
- <div class="wrap">
-  <h2>Archivio</h2>
-  <div class="tools"><button class="sm" id="csv">Copia come CSV</button><span id="csvMsg" class="muted" aria-live="polite"></span></div>
-  <div class="scroll"><table class="stack" id="arch"></table></div>
- </div>
-</section>
+<main id="v-anomalie" data-view="anomalie" hidden>
+ <section id="anomalie">
+  <div class="wrap">
+   <h2 id="anH">Anomalie</h2>
+   <p class="muted" style="margin:0">Controlli automatici: saldi di ferie e permessi, TFR, netto e lordo rispetto agli ultimi mesi, mesi mancanti.</p>
+   <div id="anList"></div>
+  </div>
+ </section>
+</main>
 
-<section id="impostazioni">
+<main id="v-buste" data-view="buste" hidden>
+ <section>
+  <div class="wrap">
+   <h2>Buste paga</h2>
+   <div class="drop" id="drop">
+    <strong>Aggiungi una busta paga</strong>
+    <small>PDF o foto, anche più file insieme</small>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
+     <button class="pri" id="pick">Scegli i file</button>
+     <button id="manual">Inserisci a mano</button>
+    </div>
+    <input type="file" id="file" accept="application/pdf,image/*" multiple hidden>
+   </div>
+   <div id="pending"></div>
+  </div>
+ </section>
+ <section class="band" id="archivio">
+  <div class="wrap">
+   <h2 id="archH">Archivio</h2>
+   <div class="ctrl" role="group" aria-label="Anno" id="years"></div>
+   <div class="scroll"><table class="stack" id="arch"></table></div>
+   <div class="tools"><button class="sm" id="csv">Copia come CSV</button><span id="csvMsg" class="muted" aria-live="polite"></span></div>
+  </div>
+ </section>
+ <section id="impostazioni">
  <div class="wrap">
   <h2>Impostazioni e backup</h2>
   <div class="charts" style="gap:20px">
@@ -161,6 +188,13 @@ footer{padding:28px 0 48px;font-size:14px;color:var(--mute)}
   </div>
  </div>
 </section>
+</main>
+
+<nav class="tabs" aria-label="Sezioni">
+ <a href="#home" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Home</a>
+ <a href="#anomalie" data-tab="anomalie"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg>Anomalie<b id="anBadge" hidden></b></a>
+ <a href="#buste" data-tab="buste"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l4 4v16H6z"/><path d="M9 11h7M9 15h7M9 7h3"/></svg>Buste paga</a>
+</nav>
 <footer><div class="wrap" id="foot">I PDF vengono letti direttamente sul telefono e non vengono inviati a nessuno. Solo se inserisci una chiave API di Claude, le foto e le spiegazioni passano da Anthropic. Non c'è nessun server: i dati restano su questo dispositivo.</div></footer>
 
 <script src="parser.js"></script>
@@ -294,14 +328,14 @@ function render(){
  const fg=[['Netto ultimo mese',eur(last?.netto),p&&last?.netto!=null&&p.netto?pct(last.netto/p.netto-1)+' sul mese prima':''],
   ['TFR accumulato',eur(last?.tfrFondo),last?.tfrMese!=null?'+'+eur(last.tfrMese)+' nel mese':''],
   ['Ferie residue',hh(last?.ferieRes),last?.ferieRes!=null?'circa '+Math.round(last.ferieRes/8)+' giorni':''],
-  ['Permessi residui',hh(last?.permRes),last?.permRes!=null?'circa '+Math.round(last.permRes/8)+' giorni':''],
-  ['Anomalie',loaded?String(AN.filter(a=>a.lv!=='info').length):'—',AN.length?AN.filter(a=>a.lv==='info').length+' segnalazioni minori':'']];
+  ['Permessi residui',hh(last?.permRes),last?.permRes!=null?'circa '+Math.round(last.permRes/8)+' giorni':'']];
  $('figs').innerHTML=fg.map(([a,b,c])=>`<div class="fig"><span>${esc(a)}</span><b>${esc(b)}</b><div class="d">${esc(c)}</div></div>`).join('');
  let n='';
  if(isDemo())n+='<div class="notice"><b>Dati di esempio.</b> Stai vedendo una busta paga inventata per mostrare come funziona l\'app. Spariscono appena carichi la tua prima busta.</div>';
  
   if(!$('note').dataset.err)$('note').innerHTML=n;
- renderPending();renderAn(AN);renderCharts(ord);renderTable(L,AN);
+ renderPending();renderAn(AN);renderCharts(ord);renderTable(L,AN);renderStats(L);
+ const nb=AN.filter(a=>a.lv!=='info').length;$('anBadge').hidden=!nb;$('anBadge').textContent=nb;
 }
 
 function field(k,l,t,v,i){return `<div><label for="f${i}-${k}">${esc(l)}</label><input id="f${i}-${k}" data-i="${i}" data-k="${k}" ${t==='n'?'inputmode="decimal"':''} value="${esc(v==null?'':t==='n'?String(v).replace('.',','):v)}"></div>`}
@@ -332,12 +366,33 @@ function renderAn(AN){
   <div class="row">${PIN?`<button class="sm" data-exp="${j}" ${e==='Sto chiedendo a Claude…'?'disabled':''}>Spiegami cosa controllare</button>`:''}${isDemo()?'':`<button class="sm" data-ign="${j}">Ignora</button>`}</div></div>`}).join('');
  $('anList')._an=AN;
 }
+let yearF=null;
 function renderTable(L,AN){
+ const ys=[...new Set(L.map(b=>b.anno))].sort((a,b)=>b-a);
+ if(ys.length&&yearF!=='all'&&!ys.includes(yearF))yearF=ys[0];
+ $('years').innerHTML=[...ys.map(y=>`<button class="sm" data-y="${y}" aria-pressed="${yearF===y}">${y}</button>`),`<button class="sm" data-y="all" aria-pressed="${yearF==='all'}">Tutti</button>`].join('');
+ L=yearF==='all'?L:L.filter(b=>b.anno===yearF);
+ $('archH').textContent=`Archivio: ${L.length} ${L.length===1?'busta':'buste'}${yearF==='all'?'':' nel '+yearF}`;
  const rows=[...L].sort((a,b)=>key(b)-key(a)),cnt={};AN.forEach(a=>cnt[a.id]=(cnt[a.id]||0)+1);
  $('arch').innerHTML=`<thead><tr><th>Mese</th><th>Netto</th><th>Lordo</th><th>TFR mese</th><th>TFR accum.</th><th>Ferie res.</th><th>Permessi res.</th><th>Anomalie</th><th></th></tr></thead><tbody>`+
  (rows.length?rows.map(b=>`<tr><td>${esc(label(b))}</td><td>${esc(eur2(b.netto))}</td><td>${esc(eur2(b.lordo))}</td><td>${esc(eur2(b.tfrMese))}</td><td>${esc(eur(b.tfrFondo))}</td><td>${esc(hh(b.ferieRes))}</td><td>${esc(hh(b.permRes))}</td><td>${cnt[b.id]?`<span class="badge">${cnt[b.id]}</span>`:''}</td>
  <td>${isDemo()?'':`<button class="sm" data-ed="${esc(b.id)}">Modifica</button> <button class="sm" data-del="${esc(b.id)}">${confirmDel===b.id?'Conferma':'Elimina'}</button>`}</td></tr>`).join(''):'<tr><td colspan="9">Ancora nessuna busta.</td></tr>')+'</tbody>';
 }
+
+function renderStats(L){
+ const ys=[...new Set(L.map(b=>b.anno))].sort((a,b)=>b-a),sum=(a,k)=>{const v=a.map(b=>b[k]).filter(x=>x!=null);return v.length?v.reduce((x,y)=>x+y,0):null};
+ const R=ys.map(y=>{const a=L.filter(b=>b.anno===y),o=a.filter(b=>b.tipo==='ordinaria'),ln=a.filter(b=>b.lordo&&b.netto!=null);
+  return {y,n:a.length,netto:sum(a,'netto'),lordo:sum(a,'lordo'),medio:o.length?sum(o,'netto')/o.filter(b=>b.netto!=null).length:null,tfr:sum(a,'tfrMese'),fg:sum(o,'ferieGod'),pg:sum(o,'permGod'),tr:ln.length?1-sum(ln,'netto')/sum(ln,'lordo'):null}});
+ const mx=Math.max(1,...R.map(r=>r.netto||0));
+ $('yearBars').innerHTML=R.map(r=>`<div class="yb"><span>${r.y}</span><div style="width:${((r.netto||0)/mx*100).toFixed(1)}%"></div><span>${esc(eur(r.netto))}</span></div>`).join('')+(R.length?'<p class="muted" style="font-size:14px;margin:4px 0 14px">Netto totale incassato per anno</p>':'');
+ $('stats').innerHTML=`<thead><tr><th>Anno</th><th>Buste</th><th>Netto totale</th><th>Lordo totale</th><th>Netto medio al mese</th><th>Trattenute</th><th>TFR maturato</th><th>Ferie godute</th><th>Permessi goduti</th></tr></thead><tbody>`+
+  (R.length?R.map(r=>`<tr><td>${r.y}</td><td>${r.n}</td><td>${esc(eur(r.netto))}</td><td>${esc(eur(r.lordo))}</td><td>${esc(eur(r.medio))}</td><td>${r.tr==null?'—':esc(pct(r.tr).slice(1))}</td><td>${esc(eur(r.tfr))}</td><td>${esc(hh(r.fg))}</td><td>${esc(hh(r.pg))}</td></tr>`).join(''):'<tr><td colspan="9">Ancora nessuna busta.</td></tr>')+'</tbody>';
+}
+function route(){const h=location.hash.slice(1),v=h==='impostazioni'?'buste':['home','anomalie','buste'].includes(h)?h:'home';
+ document.querySelectorAll('main[data-view]').forEach(m=>m.hidden=m.dataset.view!==v);
+ document.querySelectorAll('.tabs a').forEach(a=>a.dataset.tab===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+ if(h==='impostazioni')$('impostazioni').scrollIntoView();else scrollTo(0,0)}
+addEventListener('hashchange',route);
 
 /* ---------- charts ---------- */
 const charts=[
@@ -457,6 +512,7 @@ $('anList').addEventListener('click',async e=>{
   catch(err){explain[k]='Non sono riuscito a ottenere una spiegazione: '+(err?.message||'errore')+'.'}
   renderAn(anomalies(data()))}
 });
+$('years').addEventListener('click',e=>{const b=e.target.closest('[data-y]');if(!b)return;yearF=b.dataset.y==='all'?'all':+b.dataset.y;renderTable(data(),anomalies(data()))});
 $('arch').addEventListener('click',async e=>{
  const ed=e.target.closest('[data-ed]'),dl=e.target.closest('[data-del]');
  if(ed){const b=list.find(v=>v.id===ed.dataset.ed);if(b){pending.push({...b,_edit:b.id});snap();renderPending();$('pending').scrollIntoView({behavior:'smooth'})}}
@@ -480,7 +536,7 @@ $('bkFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f
  catch{$('bkMsg').textContent='Il file non è un backup valido.'}};
 function snap(){try{sessionStorage.setItem('bp-pending',JSON.stringify(pending))}catch{}}
 try{pending=JSON.parse(sessionStorage.getItem('bp-pending')||'[]')}catch{}
-render();init();
+route();render();init();
 }
 </script>
 </body>

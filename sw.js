@@ -1,4 +1,4 @@
-const C='buste-paga-v2',SHELL=['./','index.html','manifest.webmanifest','icons/icon.svg','icons/apple-touch-icon.png','icons/icon-192.png','icons/icon-512.png','parser.js','pdf.min.js','pdf.worker.min.js'];
+const C='buste-paga-v3',SHELL=['./','index.html','manifest.webmanifest','icons/icon.svg','icons/apple-touch-icon.png','icons/icon-192.png','icons/icon-512.png','parser.js','pdf.min.js','pdf.worker.min.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(SHELL)));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin&&!u.host.endsWith('gstatic.com')&&!u.host.endsWith('googleapis.com'))return;
