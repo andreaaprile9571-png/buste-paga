@@ -205,7 +205,7 @@ const TIPI={ordinaria:'Ordinaria',tredicesima:'Tredicesima',quattordicesima:'Qua
 const F=[
  ['azienda','Azienda','t'],['lordo','Lordo (€)','n'],['netto','Netto in busta (€)','n'],
  ['inps','Contributi INPS (€)','n'],['irpef','IRPEF (€)','n'],
- ['tfrMese','TFR maturato nel mese (€)','n'],['tfrFondo','TFR accumulato (€)','n'],
+ ['tfrMese','TFR maturato nel mese (€)','n'],['tfrBase','Retribuzione utile TFR (€)','n'],['tfrFondo','TFR accumulato (€)','n'],
  ['ferieMat','Ferie maturate (ore)','n'],['ferieGod','Ferie godute (ore)','n'],['ferieRes','Ferie residue (ore)','n'],
  ['permMat','Permessi maturati (ore)','n'],['permGod','Permessi goduti (ore)','n'],['permRes','Permessi residui (ore)','n'],
  ['ore','Ore lavorate','n'],['straord','Ore di straordinario','n']];
@@ -285,6 +285,7 @@ function demo(){
 }
 
 /* ---------- anomalies ---------- */
+const az=s=>String(s).toLowerCase().replace(/[^a-z0-9]/g,'').replace(/(spa|srl|srls|snc|sas|spa)$/,'');
 function anomalies(L){
  const A=[],ord=L.filter(b=>b.tipo==='ordinaria').sort((a,b)=>key(a)-key(b));
  const push=(b,code,lv,t,d)=>{if(!(b.ignorate||[]).includes(code))A.push({id:b.id,code,lv,t,d,b})};
@@ -294,20 +295,20 @@ function anomalies(L){
   if(p&&mi(b)-mi(p)>1){const miss=[];for(let x=mi(p)+1;x<mi(b);x++)miss.push(MESI[x%12]+' '+Math.floor(x/12));push(b,'buco','info','Mancano delle buste paga',`Non c'è la busta di ${miss.join(', ')}. Senza, i controlli su ferie e TFR non possono essere completi.`)}
   for(const [r,res,mat,god,nome] of [['ferie','ferieRes','ferieMat','ferieGod','ferie'],['perm','permRes','permMat','permGod','permessi']]){
    if(b[res]!=null&&b[res]<0)push(b,r+'Neg','alta',`Saldo ${nome} negativo`,`${label(b)}: residuo di ${hh(b[res])}. Stai usando ore che non hai ancora maturato.`);
-   if(p&&p[res]!=null&&b[res]!=null&&(b[mat]!=null||b[god]!=null)&&b.mese!==1){
+   if(p&&mi(b)-mi(p)===1&&p[res]!=null&&b[res]!=null&&(b[mat]!=null||b[god]!=null)&&b.mese!==1){
     const exp=p[res]+(b[mat]||0)-(b[god]||0);
     if(Math.abs(exp-b[res])>1)push(b,r+'Saldo','media',`Il saldo ${nome} non torna`,`${label(b)}: partendo da ${hh(p[res])} del mese prima, +${hh(b[mat]||0)} maturate e −${hh(b[god]||0)} godute, ci si aspettano ${hh(exp)}, ma in busta ci sono ${hh(b[res])} (differenza ${hh(b[res]-exp)}).`)}
    const mm=med(prev.map(x=>x[mat]));
    if(mm&&b[mat]!=null&&Math.abs(b[mat]-mm)/mm>.1)push(b,r+'Mat','media',`Maturate meno ${nome} del solito`.replace('meno',b[mat]>mm?'più':'meno'),`${label(b)}: ${hh(b[mat])} maturate contro le solite ${hh(mm)}. Può dipendere da assenze non retribuite, malattia lunga o part-time, altrimenti è da chiedere.`);
   }
   if(prev.length>=3&&b.netto!=null){const m=med(prev.map(x=>x.netto));if(m){const d=(b.netto-m)/m;if(Math.abs(d)>.12)push(b,'netto','media',`Netto ${d<0?'più basso':'più alto'} del solito`,`${label(b)}: ${eur2(b.netto)} contro una mediana di ${eur2(m)} negli ultimi mesi (${pct(d)}).`)}}
-  if(p&&p.lordo&&b.lordo!=null&&b.lordo<p.lordo*.95)push(b,'lordo','media','Lordo in calo',`${label(b)}: ${eur2(b.lordo)} contro ${eur2(p.lordo)} del mese prima (${pct(b.lordo/p.lordo-1)}). Controlla assenze, malattia o voci mancanti.`);
-  if(b.tfrMese!=null&&b.lordo){const e=b.lordo/13.5,r=b.tfrMese/e;if(r<.8||r>1.2)push(b,'tfrQuota','media','Quota TFR diversa dall\'atteso',`${label(b)}: TFR del mese ${eur2(b.tfrMese)}, ma con un lordo di ${eur2(b.lordo)} ci si aspetta circa ${eur2(e)} (lordo diviso 13,5). Alcune voci possono essere escluse dal contratto, ma vale la pena chiedere.`)}
-  if(p&&p.tfrFondo!=null&&b.tfrFondo!=null){
+  if(p&&mi(b)-mi(p)===1&&p.lordo&&b.lordo!=null&&b.lordo<p.lordo*.95)push(b,'lordo','media','Lordo in calo',`${label(b)}: ${eur2(b.lordo)} contro ${eur2(p.lordo)} del mese prima (${pct(b.lordo/p.lordo-1)}). Controlla assenze, malattia o voci mancanti.`);
+  if(b.tfrMese!=null&&(b.tfrBase||b.lordo)){const base=b.tfrBase||b.lordo,e=base/13.5-(b.tfrBase?base*.005:0),r=b.tfrMese/e,tol=b.tfrBase?.05:.2;if(Math.abs(r-1)>tol)push(b,'tfrQuota','media','Quota TFR diversa dall\'atteso',`${label(b)}: TFR del mese ${eur2(b.tfrMese)}, ma ${b.tfrBase?`con una retribuzione utile di ${eur2(base)} ci si aspetta circa ${eur2(e)} (÷ 13,5 meno lo 0,5% di contributo)`:`con un lordo di ${eur2(base)} ci si aspetta circa ${eur2(e)} (lordo diviso 13,5). Alcune voci, come premi e rimborsi, possono essere escluse`}. Vale la pena chiedere.`)}
+  if(p&&mi(b)-mi(p)===1&&p.tfrFondo!=null&&b.tfrFondo!=null){
    if(b.tfrFondo<p.tfrFondo-1)push(b,'tfrGiu','media','TFR accumulato in calo',`${label(b)}: da ${eur2(p.tfrFondo)} a ${eur2(b.tfrFondo)}. Succede con un anticipo di TFR o se viene versato a un fondo pensione; se non l'hai chiesto, verifica.`);
    else if(b.tfrMese!=null&&b.mese!==1&&b.mese!==12){const e=p.tfrFondo+b.tfrMese,d=b.tfrFondo-e;if(Math.abs(d)>Math.max(10,e*.03))push(b,'tfrFondo','info','TFR accumulato non coerente',`${label(b)}: ${eur2(p.tfrFondo)} + ${eur2(b.tfrMese)} del mese = ${eur2(e)}, in busta c'è ${eur2(b.tfrFondo)}.`)}}
   if(prev.length>=3&&b.lordo&&b.netto!=null){const rr=med(prev.filter(x=>x.lordo&&x.netto!=null).map(x=>1-x.netto/x.lordo)),r=1-b.netto/b.lordo;if(rr!=null&&Math.abs(r-rr)>.06)push(b,'ritenute','info','Trattenute diverse dal solito',`${label(b)}: trattenute pari al ${pct(r).slice(1)} del lordo, di solito ${pct(rr).slice(1)}. Può essere un conguaglio fiscale o un'addizionale.`)}
-  if(p&&p.azienda&&b.azienda&&p.azienda.trim().toLowerCase()!==b.azienda.trim().toLowerCase())push(b,'azienda','info','Cambio di azienda',`${label(b)}: da ${p.azienda} a ${b.azienda}. Se hai cambiato lavoro, ferie, permessi e TFR ripartono da capo.`);
+  if(p&&p.azienda&&b.azienda&&az(p.azienda)!==az(b.azienda))push(b,'azienda','info','Cambio di azienda',`${label(b)}: da ${p.azienda} a ${b.azienda}. Se hai cambiato lavoro, ferie, permessi e TFR ripartono da capo.`);
  });
  const last=ord[ord.length-1];
  if(last&&last.ferieRes!=null){const mm=med(ord.slice(-6).map(x=>x.ferieMat));if(mm&&last.ferieRes>mm*18)push(last,'ferieAcc','info','Molte ferie accumulate',`Hai ${hh(last.ferieRes)} di ferie residue, circa ${Math.round(last.ferieRes/mm)} mesi di maturazione. Per legge almeno due settimane l'anno vanno godute, e il resto entro 18 mesi dalla fine dell'anno in cui maturano.`)}
@@ -455,7 +456,7 @@ let pdfReady=null;
 function loadPdf(){return pdfReady||=new Promise((ok,ko)=>{const s=document.createElement('script');s.src='pdf.min.js';s.onload=()=>{window.pdfjsLib.GlobalWorkerOptions.workerSrc='pdf.worker.min.js';ok(window.pdfjsLib)};s.onerror=()=>{pdfReady=null;ko(new Error('lettore PDF non disponibile'))};document.head.appendChild(s)})}
 async function localRead(file){
  const lib=await loadPdf(),pdf=await lib.getDocument({data:await file.arrayBuffer()}).promise,out=[];
- for(let n=1;n<=Math.min(pdf.numPages,6);n++){const tc=await (await pdf.getPage(n)).getTextContent();const r=window.parsePayslip(tc.items.map(i=>({s:i.str,x:i.transform[4],y:i.transform[5],w:i.width})));if(r.ok)out.push(r)}
+ for(let n=1;n<=Math.min(pdf.numPages,6);n++){const tc=await (await pdf.getPage(n)).getTextContent();const r=window.parsePayslip(tc.items.map(i=>({s:i.str,x:i.transform[4],y:i.transform[5],w:i.width,h:i.transform[3]})));if(r.ok)out.push(r)}
  return out;
 }
 async function extract(file){
