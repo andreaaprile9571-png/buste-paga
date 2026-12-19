@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ff4a1c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Buste paga">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<title>Buste paga</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Sofia+Sans+Condensed:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#120d0b);--ink:light-dark(#141414,#f2ece8);--mute:light-dark(#5e5e5e,#a89f99);
+--line:light-dark(#e6e1de,#2e2522);--card:light-dark(#f6f3f1,#1c1512);
+--acc:#ff4a1c;--accInk:#141414;
+--s1:light-dark(#257de0,#338ced);--s2:light-dark(#f47230,#e76624);
+--crit:#dc3c3d;--warn:#fbb315;--good:#0aac23;--info:light-dark(#257de0,#338ced)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif;font-weight:800;line-height:1.05;margin:0}
+h1{font-size:clamp(36px,6vw,52px)}h2{font-size:clamp(28px,4vw,36px);margin-bottom:6px}h3{font-size:22px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,3vw,32px)}
+.scroll{overflow-x:auto}
+button,select,input{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 18px;border-radius:10px;border:1.5px solid var(--ink);background:transparent;cursor:pointer;font-weight:600}
+button.pri{background:var(--ink);color:var(--bg)}
+button.sm{min-height:36px;padding:0 12px;font-size:14px}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--s1);outline-offset:2px}
+input,select{min-height:44px;width:100%;padding:6px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg)}
+label{display:block;font-size:13px;color:var(--mute)}
+.muted{color:var(--mute)}
+/* hero */
+.hero{background:var(--acc);color:var(--accInk)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);padding-block:clamp(28px,5vw,56px);align-items:center}
+.hero p{font-size:18px;max-width:34em;margin:14px 0 0}
+#find{font-family:"Sofia Sans Condensed",sans-serif;font-weight:700;font-size:clamp(22px,3vw,28px);line-height:1.15;margin-top:18px}
+.drop{background:#fff;color:#141414;border-radius:18px;padding:28px;min-height:250px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:12px;border:3px dashed #141414;transition:transform .15s}
+.drop.over{transform:scale(1.02);background:#fff1ec}
+.drop svg{width:64px;height:64px}
+.drop button{border-color:#141414}
+.drop button.pri{background:#141414;color:#fff}
+.drop small{color:#444}
+@media(max-width:760px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
+/* figures */
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0;border-bottom:1px solid var(--line)}
+.fig{padding:22px 18px;border-inline-end:1px solid var(--line)}
+.fig:last-child{border:0}
+.fig b{display:block;font-family:"Sofia Sans Condensed",sans-serif;font-weight:800;font-size:clamp(30px,4vw,42px);line-height:1.05}
+.fig span{font-size:14px;color:var(--mute)}
+.fig .d{font-size:14px;color:var(--ink)}
+section{padding-block:clamp(28px,4vw,48px)}
+.band{background:var(--card)}
+.notice{background:var(--card);border-inline-start:5px solid var(--acc);padding:12px 16px;border-radius:6px;margin:16px 0}
+/* pending */
+.rev{border:2px solid var(--ink);border-radius:14px;padding:18px;margin-top:16px;background:var(--bg)}
+.rev .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px 14px;margin-top:12px}
+.rev .act{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center}
+.prog{display:flex;align-items:center;gap:10px;padding:10px 0}
+.spin{width:18px;height:18px;border:3px solid var(--line);border-top-color:var(--acc);border-radius:50%;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}.drop{transition:none}}
+/* anomalies */
+.an{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;padding:16px 0;border-bottom:1px solid var(--line)}
+.an .ic{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#141414;grid-row:span 3}
+.an .t{font-weight:600}
+.an .tag{font-size:13px;font-weight:600;margin-inline-start:8px;color:var(--mute)}
+.an .x{white-space:pre-wrap;background:var(--card);padding:10px 14px;border-radius:8px;font-size:15px}
+.an .row{display:flex;gap:8px;flex-wrap:wrap}
+.ok{display:flex;gap:12px;align-items:center;padding:14px 0}
+/* charts */
+.ctrl{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 18px}
+.ctrl button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:28px}
+.ch{position:relative}
+.ch svg{width:100%;height:260px;display:block;touch-action:pan-y}
+.ch .lg{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;margin:6px 0}
+.ch .lg i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-inline-end:6px}
+.tip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;box-shadow:0 4px 18px #0002;display:none;white-space:nowrap;z-index:2}
+/* table */
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:end;white-space:nowrap}
+th:first-child,td:first-child{text-align:start}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td .badge{display:inline-block;min-width:22px;padding:0 6px;border-radius:11px;background:var(--warn);color:#141414;font-size:13px;font-weight:700;text-align:center}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+footer{padding:28px 0 48px;font-size:14px;color:var(--mute)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="hero">
+ <div class="wrap">
+  <div>
+   <h1 style="display:flex;align-items:center;gap:14px"><img src="icons/icon.svg" alt="" width="52" height="52" style="border-radius:12px;box-shadow:0 0 0 2px #141414">Le mie buste paga</h1>
+   <p>Carica il cedolino in PDF: stipendio, TFR, ferie e permessi vengono letti, archiviati mese per mese e controllati.</p>
+   <div id="find" aria-live="polite">Caricamento dati…</div>
+  </div>
+  <div class="drop" id="drop">
+   <svg viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="#141414" stroke-width="3"><path d="M14 6h26l12 12v40H14z"/><path d="M40 6v12h12"/><path d="M22 30h20M22 38h20M22 46h12"/><circle cx="46" cy="48" r="10" fill="#ff4a1c" stroke="#141414"/><path d="M46 43v10M41 48l5-5 5 5" stroke="#141414"/></svg>
+   <strong>Carica qui le buste paga</strong>
+   <small>PDF o foto, anche più file insieme. Dal computer puoi anche trascinarli qui.</small>
+   <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
+    <button class="pri" id="pick">Scegli i file</button>
+    <button id="manual">Inserisci a mano</button>
+   </div>
+   <input type="file" id="file" accept="application/pdf,image/*" multiple hidden>
+  </div>
+ </div>
+</header>
+
+<div class="wrap">
+ <div id="figs" class="figs"></div>
+ <div id="note"></div>
+ <div id="pending"></div>
+</div>
+
+<section class="band" id="anomalie">
+ <div class="wrap">
+  <h2 id="anH">Anomalie</h2>
+  <p class="muted" style="margin:0">Controlli automatici: saldi di ferie e permessi, TFR, netto e lordo rispetto agli ultimi mesi, mesi mancanti.</p>
+  <div id="anList"></div>
+ </div>
+</section>
+
+<section id="grafici">
+ <div class="wrap">
+  <h2>Andamento nel tempo</h2>
+  <div class="ctrl" role="group" aria-label="Periodo">
+   <button class="sm" data-r="12" aria-pressed="false">12 mesi</button>
+   <button class="sm" data-r="24" aria-pressed="false">24 mesi</button>
+   <button class="sm" data-r="0" aria-pressed="true">Tutto</button>
+  </div>
+  <div class="charts" id="charts"></div>
+ </div>
+</section>
+
+<section class="band" id="archivio">
+ <div class="wrap">
+  <h2>Archivio</h2>
+  <div class="tools"><button class="sm" id="csv">Copia come CSV</button><span id="csvMsg" class="muted" aria-live="polite"></span></div>
+  <div class="scroll"><table class="stack" id="arch"></table></div>
+ </div>
+</section>
+
+<section id="impostazioni">
+ <div class="wrap">
+  <h2>Impostazioni e backup</h2>
+  <div class="charts" style="gap:20px">
+   <div><h3>Chiave API di Claude</h3><p class="muted">Serve per leggere le buste in automatico e per le spiegazioni. La crei su <a href="https://console.anthropic.com/settings/keys">console.anthropic.com</a>; resta salvata solo su questo telefono e va solo ad Anthropic. Senza chiave puoi comunque inserire i dati a mano.</p>
+    <div style="display:flex;gap:10px"><input id="pin" type="password" autocomplete="off" placeholder="sk-ant-…"><button class="pri" id="pinSave">Salva</button></div><p id="pinMsg" class="muted" aria-live="polite"></p></div>
+   <div><h3>Backup</h3><p class="muted">I dati stanno solo su questo dispositivo. Fai un backup ogni tanto, e usalo per spostarli su un altro telefono. Puoi importare anche il CSV copiato dall'app su Claude.</p>
+    <div class="tools"><button id="bkExp">Esporta backup</button><button id="bkImp">Importa backup o CSV</button><input type="file" id="bkFile" accept=".json,.csv,.txt,application/json,text/csv,text/plain" hidden></div><p id="bkMsg" class="muted" aria-live="polite"></p></div>
+  </div>
+ </div>
+</section>
+<footer><div class="wrap" id="foot">Le buste vengono inviate direttamente ad Anthropic (Claude) solo per leggerne i valori e spiegare le anomalie. Non c'è nessun server: dati e chiave restano su questo dispositivo.</div></footer>
+
+<script>
+{
+const MESI=['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
+const TIPI={ordinaria:'Ordinaria',tredicesima:'Tredicesima',quattordicesima:'Quattordicesima'};
+const F=[
+ ['azienda','Azienda','t'],['lordo','Lordo (€)','n'],['netto','Netto in busta (€)','n'],
+ ['inps','Contributi INPS (€)','n'],['irpef','IRPEF (€)','n'],
+ ['tfrMese','TFR maturato nel mese (€)','n'],['tfrFondo','TFR accumulato (€)','n'],
+ ['ferieMat','Ferie maturate (ore)','n'],['ferieGod','Ferie godute (ore)','n'],['ferieRes','Ferie residue (ore)','n'],
+ ['permMat','Permessi maturati (ore)','n'],['permGod','Permessi goduti (ore)','n'],['permRes','Permessi residui (ore)','n'],
+ ['ore','Ore lavorate','n'],['straord','Ore di straordinario','n']];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const eur=v=>v==null?'—':new Intl.NumberFormat('it-IT',{style:'currency',currency:'EUR',maximumFractionDigits:0,useGrouping:'always'}).format(v);
+const eur2=v=>v==null?'—':new Intl.NumberFormat('it-IT',{style:'currency',currency:'EUR',useGrouping:'always'}).format(v);
+const hh=v=>v==null?'—':new Intl.NumberFormat('it-IT',{maximumFractionDigits:1}).format(v)+' h';
+const pct=v=>(v>0?'+':'')+new Intl.NumberFormat('it-IT',{maximumFractionDigits:1}).format(v*100)+'%';
+const num=v=>{if(v===''||v==null)return null;if(typeof v==='number')return isFinite(v)?v:null;let s=String(v).trim().replace(/[€\sh]/g,'');if(/,\d{1,2}$/.test(s)||/\.\d{3}(,|$)/.test(s))s=s.replace(/\./g,'').replace(',','.');const n=parseFloat(s);return isFinite(n)?n:null};
+const mi=b=>b.anno*12+b.mese-1;
+const key=b=>mi(b)+(b.tipo==='ordinaria'?0:b.tipo==='tredicesima'?.5:.6);
+const idOf=b=>`${b.anno}-${String(b.mese).padStart(2,'0')}${b.tipo==='tredicesima'?'-13a':b.tipo==='quattordicesima'?'-14a':''}`;
+const label=b=>(b.tipo==='ordinaria'?'':TIPI[b.tipo]+' ')+MESI[b.mese-1]+' '+b.anno;
+const med=a=>{a=a.filter(x=>x!=null).sort((x,y)=>x-y);if(!a.length)return null;const m=a.length>>1;return a.length%2?a[m]:(a[m-1]+a[m])/2};
+
+let list=[],loaded=false,mode='local',PIN=(()=>{try{return localStorage.getItem('bp-apikey')||''}catch{return''}})(),sample=true,pending=[],busy=[],range=0,explain={},confirmDel=null;
+
+/* ---------- storage ---------- */
+const LS='buste-paga-v1';
+function lsLoad(){try{return JSON.parse(localStorage.getItem(LS)||'[]')}catch{return[]}}
+function lsSave(){try{localStorage.setItem(LS,JSON.stringify(list))}catch{}}
+async function save(b){
+ b={...b,id:idOf(b),savedAt:new Date().toISOString()};
+ if(mode==='db'){await col.doc(b.id).set(JSON.parse(JSON.stringify(b)))}
+ else{list=list.filter(x=>x.id!==b.id).concat(b);lsSave();render()}
+}
+async function del(id){
+ if(mode==='db')await col.doc(id).delete();
+ else{list=list.filter(x=>x.id!==id);lsSave();render()}
+}
+function init(){list=lsLoad();loaded=true;render();navigator.storage?.persist?.().catch(()=>{});if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})}
+const PROMPT=`Sei un esperto di buste paga italiane (cedolini). Estrai i dati dalla busta paga allegata.
+Un file può contenere più cedolini (per esempio mensilità ordinaria e tredicesima): restituisci un elemento per ciascuno.
+Rispondi SOLO con JSON valido, senza testo prima o dopo, in questo formato:
+{"buste":[{"anno":2026,"mese":11,"tipo":"ordinaria|tredicesima|quattordicesima","azienda":"string",
+"lordo":number,"netto":number,"inps":number,"irpef":number,"tfrMese":number,"tfrFondo":number,
+"ferieMat":number,"ferieGod":number,"ferieRes":number,"permMat":number,"permGod":number,"permRes":number,
+"ore":number,"straord":number,"note":"string"}]}
+Regole:
+- Importi in euro come numeri con il punto decimale (1834.56). Usa null se un dato non c'è.
+- lordo = totale competenze / retribuzione lorda del mese; netto = netto in busta (netto del mese).
+- inps = contributi previdenziali a carico del dipendente; irpef = IRPEF netta trattenuta nel mese.
+- tfrMese = quota TFR maturata nel mese; tfrFondo = TFR accumulato in azienda (fondo progressivo), se riportato.
+- Ferie e permessi in ORE. Per i permessi somma ROL, ex festività e permessi retribuiti. Mat = maturate nel mese, God = godute nel mese, Res = residuo totale (anni precedenti + anno in corso).
+- Se ferie o permessi sono espressi in giorni, convertili in ore moltiplicando per 8 e scrivilo in note.
+- ore = ore lavorate/retribuite nel mese; straord = ore di straordinario.
+- In note scrivi in italiano, brevemente, solo cose utili (conguagli, anticipi, TFR versato a fondo pensione, dubbi di lettura). Altrimenti "".`;
+async function claudeCall(content,max){if(!PIN)throw new Error('manca la chiave API: inseriscila in Impostazioni');
+ const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':PIN,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-5-5',max_tokens:max,messages:[{role:'user',content}]})});
+ const j=await r.json().catch(()=>({}));if(r.status===401)throw new Error('chiave API non valida');if(r.status===429)throw new Error('troppe richieste, riprova tra un minuto');if(!r.ok)throw new Error(j.error?.message||'servizio non disponibile, riprova');
+ return (j.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('')}
+async function ai(body){
+ if(body.action==='estrai'){const f=body.file,block=f.media_type==='application/pdf'?{type:'document',source:{type:'base64',media_type:'application/pdf',data:f.data}}:{type:'image',source:{type:'base64',media_type:f.media_type,data:f.data}};
+  const t=await claudeCall([block,{type:'text',text:PROMPT}],4000),m=t.match(/\{[\s\S]*\}/);if(!m)throw new Error('risposta non leggibile');return JSON.parse(m[0])}
+ const t=String(body.t).slice(0,300),d=String(body.d).slice(0,1500),ctx=JSON.stringify(body.ctx||[]).slice(0,8000);
+ return {text:await claudeCall(`Sei un consulente del lavoro italiano. Un lavoratore dipendente ha trovato questa possibile anomalia nella sua busta paga:\n"${t}: ${d}"\nDati delle ultime buste (ore in ore, importi in euro):\n${ctx}\nSpiega in italiano semplice, in massimo 120 parole: le cause più probabili, cosa controllare sul cedolino e se conviene chiedere all'ufficio paghe. Niente titoli, niente markdown, al massimo 4 frasi o un breve elenco con trattini.`,600)}}
+
+/* ---------- demo ---------- */
+function demo(){
+ const out=[];let fr=60,pr=40,tf=8200;
+ for(let k=0;k<14;k++){
+  const m0=9+k,anno=2025+Math.floor(m0/12),mese=m0%12+1;
+  let lordo=k<6?2380:2455,ore=168,str=k%4==1?6:0;lordo+=str*19;
+  let netto=Math.round(lordo*.735);
+  const fg=[0,8,0,0,16,0,0,0,40,24,0,0,8,0][k],pg=[4,0,2,0,0,8,0,4,0,0,6,0,0,2][k];
+  if(k===10){lordo=2105;netto=1498}
+  const fm=k===7?10.67-4:13.33,pm=8.67;
+  fr=fr+fm-fg;pr=pr+pm-pg;
+  const tm=Math.round(lordo/13.5*100)/100;tf=tf+tm;
+  out.push({id:'',anno,mese,tipo:'ordinaria',azienda:'Esempio S.r.l.',lordo,netto,inps:Math.round(lordo*.0919),irpef:Math.round(lordo*.17),tfrMese:tm,tfrFondo:Math.round(tf),
+   ferieMat:fm,ferieGod:fg,ferieRes:k===12?Math.round(fr+8):Math.round(fr*100)/100,permMat:pm,permGod:pg,permRes:Math.round(pr*100)/100,ore,straord:str});
+  if(k===12)fr+=8;
+  if(mese===12)out.push({anno,mese,tipo:'tredicesima',azienda:'Esempio S.r.l.',lordo:2380,netto:1702,tfrMese:176});
+ }
+ return out.map(b=>({...b,id:idOf(b)}));
+}
+
+/* ---------- anomalies ---------- */
+function anomalies(L){
+ const A=[],ord=L.filter(b=>b.tipo==='ordinaria').sort((a,b)=>key(a)-key(b));
+ const push=(b,code,lv,t,d)=>{if(!(b.ignorate||[]).includes(code))A.push({id:b.id,code,lv,t,d,b})};
+ L.forEach(b=>{if(b.netto!=null&&b.lordo!=null&&b.netto>b.lordo)push(b,'nettoLordo','alta','Netto più alto del lordo',`${label(b)}: netto ${eur2(b.netto)} contro lordo ${eur2(b.lordo)}. Probabile errore di lettura o di inserimento.`)});
+ ord.forEach((b,i)=>{
+  const p=ord[i-1],prev=ord.slice(Math.max(0,i-6),i);
+  if(p&&mi(b)-mi(p)>1){const miss=[];for(let x=mi(p)+1;x<mi(b);x++)miss.push(MESI[x%12]+' '+Math.floor(x/12));push(b,'buco','info','Mancano delle buste paga',`Non c'è la busta di ${miss.join(', ')}. Senza, i controlli su ferie e TFR non possono essere completi.`)}
+  for(const [r,res,mat,god,nome] of [['ferie','ferieRes','ferieMat','ferieGod','ferie'],['perm','permRes','permMat','permGod','permessi']]){
+   if(b[res]!=null&&b[res]<0)push(b,r+'Neg','alta',`Saldo ${nome} negativo`,`${label(b)}: residuo di ${hh(b[res])}. Stai usando ore che non hai ancora maturato.`);
+   if(p&&p[res]!=null&&b[res]!=null&&(b[mat]!=null||b[god]!=null)&&b.mese!==1){
+    const exp=p[res]+(b[mat]||0)-(b[god]||0);
+    if(Math.abs(exp-b[res])>1)push(b,r+'Saldo','media',`Il saldo ${nome} non torna`,`${label(b)}: partendo da ${hh(p[res])} del mese prima, +${hh(b[mat]||0)} maturate e −${hh(b[god]||0)} godute, ci si aspettano ${hh(exp)}, ma in busta ci sono ${hh(b[res])} (differenza ${hh(b[res]-exp)}).`)}
+   const mm=med(prev.map(x=>x[mat]));
+   if(mm&&b[mat]!=null&&Math.abs(b[mat]-mm)/mm>.1)push(b,r+'Mat','media',`Maturate meno ${nome} del solito`.replace('meno',b[mat]>mm?'più':'meno'),`${label(b)}: ${hh(b[mat])} maturate contro le solite ${hh(mm)}. Può dipendere da assenze non retribuite, malattia lunga o part-time, altrimenti è da chiedere.`);
+  }
+  if(prev.length>=3&&b.netto!=null){const m=med(prev.map(x=>x.netto));if(m){const d=(b.netto-m)/m;if(Math.abs(d)>.12)push(b,'netto','media',`Netto ${d<0?'più basso':'più alto'} del solito`,`${label(b)}: ${eur2(b.netto)} contro una mediana di ${eur2(m)} negli ultimi mesi (${pct(d)}).`)}}
+  if(p&&p.lordo&&b.lordo!=null&&b.lordo<p.lordo*.95)push(b,'lordo','media','Lordo in calo',`${label(b)}: ${eur2(b.lordo)} contro ${eur2(p.lordo)} del mese prima (${pct(b.lordo/p.lordo-1)}). Controlla assenze, malattia o voci mancanti.`);
+  if(b.tfrMese!=null&&b.lordo){const e=b.lordo/13.5,r=b.tfrMese/e;if(r<.8||r>1.2)push(b,'tfrQuota','media','Quota TFR diversa dall\'atteso',`${label(b)}: TFR del mese ${eur2(b.tfrMese)}, ma con un lordo di ${eur2(b.lordo)} ci si aspetta circa ${eur2(e)} (lordo diviso 13,5). Alcune voci possono essere escluse dal contratto, ma vale la pena chiedere.`)}
+  if(p&&p.tfrFondo!=null&&b.tfrFondo!=null){
+   if(b.tfrFondo<p.tfrFondo-1)push(b,'tfrGiu','media','TFR accumulato in calo',`${label(b)}: da ${eur2(p.tfrFondo)} a ${eur2(b.tfrFondo)}. Succede con un anticipo di TFR o se viene versato a un fondo pensione; se non l'hai chiesto, verifica.`);
+   else if(b.tfrMese!=null&&b.mese!==1&&b.mese!==12){const e=p.tfrFondo+b.tfrMese,d=b.tfrFondo-e;if(Math.abs(d)>Math.max(10,e*.03))push(b,'tfrFondo','info','TFR accumulato non coerente',`${label(b)}: ${eur2(p.tfrFondo)} + ${eur2(b.tfrMese)} del mese = ${eur2(e)}, in busta c'è ${eur2(b.tfrFondo)}.`)}}
+  if(prev.length>=3&&b.lordo&&b.netto!=null){const rr=med(prev.filter(x=>x.lordo&&x.netto!=null).map(x=>1-x.netto/x.lordo)),r=1-b.netto/b.lordo;if(rr!=null&&Math.abs(r-rr)>.06)push(b,'ritenute','info','Trattenute diverse dal solito',`${label(b)}: trattenute pari al ${pct(r).slice(1)} del lordo, di solito ${pct(rr).slice(1)}. Può essere un conguaglio fiscale o un'addizionale.`)}
+  if(p&&p.azienda&&b.azienda&&p.azienda.trim().toLowerCase()!==b.azienda.trim().toLowerCase())push(b,'azienda','info','Cambio di azienda',`${label(b)}: da ${p.azienda} a ${b.azienda}. Se hai cambiato lavoro, ferie, permessi e TFR ripartono da capo.`);
+ });
+ const last=ord[ord.length-1];
+ if(last&&last.ferieRes!=null){const mm=med(ord.slice(-6).map(x=>x.ferieMat));if(mm&&last.ferieRes>mm*18)push(last,'ferieAcc','info','Molte ferie accumulate',`Hai ${hh(last.ferieRes)} di ferie residue, circa ${Math.round(last.ferieRes/mm)} mesi di maturazione. Per legge almeno due settimane l'anno vanno godute, e il resto entro 18 mesi dalla fine dell'anno in cui maturano.`)}
+ const o={alta:0,media:1,info:2};
+ return A.sort((a,b)=>o[a.lv]-o[b.lv]||key(b.b)-key(a.b));
+}
+
+/* ---------- render ---------- */
+function data(){return list.length||!loaded?list:demo()}
+function isDemo(){return loaded&&!list.length}
+function render(){
+ const L=data(),ord=L.filter(b=>b.tipo==='ordinaria').sort((a,b)=>key(a)-key(b)),last=ord[ord.length-1],p=ord[ord.length-2];
+ // finding
+ if(!loaded)$('find').textContent='Caricamento dati…';
+ else if(!last)$('find').textContent='Nessuna busta ancora.';
+ else{let s=`Netto di ${MESI[last.mese-1]} ${last.anno}: ${eur(last.netto)}`;if(p&&p.netto)s+=`, ${pct(last.netto/p.netto-1)} sul mese prima`;$('find').textContent=(isDemo()?'Esempio. ':'')+s+'.'}
+ const AN=loaded?anomalies(L):[];
+ const fg=[['Netto ultimo mese',eur(last?.netto),p&&last?.netto!=null&&p.netto?pct(last.netto/p.netto-1)+' sul mese prima':''],
+  ['TFR accumulato',eur(last?.tfrFondo),last?.tfrMese!=null?'+'+eur(last.tfrMese)+' nel mese':''],
+  ['Ferie residue',hh(last?.ferieRes),last?.ferieRes!=null?'circa '+Math.round(last.ferieRes/8)+' giorni':''],
+  ['Permessi residui',hh(last?.permRes),last?.permRes!=null?'circa '+Math.round(last.permRes/8)+' giorni':''],
+  ['Anomalie',loaded?String(AN.filter(a=>a.lv!=='info').length):'—',AN.length?AN.filter(a=>a.lv==='info').length+' segnalazioni minori':'']];
+ $('figs').innerHTML=fg.map(([a,b,c])=>`<div class="fig"><span>${esc(a)}</span><b>${esc(b)}</b><div class="d">${esc(c)}</div></div>`).join('');
+ let n='';
+ if(isDemo())n+='<div class="notice"><b>Dati di esempio.</b> Stai vedendo una busta paga inventata per mostrare come funziona l\'app. Spariscono appena carichi la tua prima busta.</div>';
+ if(!PIN)n+='<div class="notice">Per leggere le buste in automatico inserisci la tua chiave API di Claude in <a href="#impostazioni">Impostazioni</a>.</div>';
+  if(!$('note').dataset.err)$('note').innerHTML=n;
+ renderPending();renderAn(AN);renderCharts(ord);renderTable(L,AN);
+}
+
+function field(k,l,t,v,i){return `<div><label for="f${i}-${k}">${esc(l)}</label><input id="f${i}-${k}" data-i="${i}" data-k="${k}" ${t==='n'?'inputmode="decimal"':''} value="${esc(v==null?'':t==='n'?String(v).replace('.',','):v)}"></div>`}
+function renderPending(){
+ const el=$('pending');
+ el.innerHTML=busy.map(b=>`<div class="prog"><div class="spin"></div><span>${esc(b)}</span></div>`).join('')+pending.map((b,i)=>{
+  const exists=list.some(x=>x.id===idOf(b)&&x.id!==b._edit);
+  return `<div class="rev"><h3>${b._edit?'Modifica':'Controlla'} ${esc(label(b))}</h3>
+  ${b._src?`<p class="muted" style="margin:4px 0 0">Letta da ${esc(b._src)}. Correggi i valori se serve, poi salva.</p>`:''}
+  ${b.note?`<p style="margin:6px 0 0"><b>Nota:</b> ${esc(b.note)}</p>`:''}
+  <div class="g">
+   <div><label for="f${i}-mese">Mese</label><select id="f${i}-mese" data-i="${i}" data-k="mese">${MESI.map((m,j)=>`<option value="${j+1}" ${b.mese==j+1?'selected':''}>${m}</option>`).join('')}</select></div>
+   <div><label for="f${i}-anno">Anno</label><input id="f${i}-anno" data-i="${i}" data-k="anno" inputmode="numeric" value="${esc(b.anno)}"></div>
+   <div><label for="f${i}-tipo">Tipo</label><select id="f${i}-tipo" data-i="${i}" data-k="tipo">${Object.entries(TIPI).map(([k,v])=>`<option value="${k}" ${b.tipo===k?'selected':''}>${v}</option>`).join('')}</select></div>
+   ${F.map(([k,l,t])=>field(k,l,t,b[k],i)).join('')}
+  </div>
+  <div class="act"><button class="pri" data-save="${i}" ${mode==='loading'?'disabled':''}>Salva</button><button data-drop="${i}">Scarta</button>
+  ${exists?`<span class="muted">Sostituirà la busta già salvata per ${esc(label(b))}.</span>`:''}</div></div>`}).join('');
+}
+function renderAn(AN){
+ $('anH').textContent=!loaded?'Anomalie':AN.length?`${AN.length} ${AN.length===1?'cosa':'cose'} da verificare`:'Nessuna anomalia';
+ if(!loaded){$('anList').innerHTML='';return}
+ if(!AN.length){$('anList').innerHTML=`<div class="ok"><span style="width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#141414;background:var(--good)" aria-hidden="true">✓</span><span>Tutti i controlli sono passati.</span></div>`;return}
+ const st={alta:['var(--crit)','!','Importante'],media:['var(--warn)','!','Da verificare'],info:['var(--info)','i','Informazione']};
+ $('anList').innerHTML=AN.map((a,j)=>{const k=a.id+'|'+a.code,e=explain[k];return `<div class="an"><span class="ic" style="background:${st[a.lv][0]}" aria-hidden="true">${st[a.lv][1]}</span>
+  <div class="t">${esc(a.t)}<span class="tag">${st[a.lv][2]}</span></div><div>${esc(a.d)}</div>
+  ${e?`<div class="x">${esc(e)}</div>`:''}
+  <div class="row">${sample?`<button class="sm" data-exp="${j}" ${e==='Sto chiedendo a Claude…'?'disabled':''}>Spiegami cosa controllare</button>`:''}${isDemo()?'':`<button class="sm" data-ign="${j}">Ignora</button>`}</div></div>`}).join('');
+ $('anList')._an=AN;
+}
+function renderTable(L,AN){
+ const rows=[...L].sort((a,b)=>key(b)-key(a)),cnt={};AN.forEach(a=>cnt[a.id]=(cnt[a.id]||0)+1);
+ $('arch').innerHTML=`<thead><tr><th>Mese</th><th>Netto</th><th>Lordo</th><th>TFR mese</th><th>TFR accum.</th><th>Ferie res.</th><th>Permessi res.</th><th>Anomalie</th><th></th></tr></thead><tbody>`+
+ (rows.length?rows.map(b=>`<tr><td>${esc(label(b))}</td><td>${esc(eur2(b.netto))}</td><td>${esc(eur2(b.lordo))}</td><td>${esc(eur2(b.tfrMese))}</td><td>${esc(eur(b.tfrFondo))}</td><td>${esc(hh(b.ferieRes))}</td><td>${esc(hh(b.permRes))}</td><td>${cnt[b.id]?`<span class="badge">${cnt[b.id]}</span>`:''}</td>
+ <td>${isDemo()?'':`<button class="sm" data-ed="${esc(b.id)}">Modifica</button> <button class="sm" data-del="${esc(b.id)}">${confirmDel===b.id?'Conferma':'Elimina'}</button>`}</td></tr>`).join(''):'<tr><td colspan="9">Ancora nessuna busta.</td></tr>')+'</tbody>';
+}
+
+/* ---------- charts ---------- */
+const charts=[
+ {t:'Stipendio netto e lordo',s:[['netto','Netto','--s1'],['lordo','Lordo','--s2']],f:eur},
+ {t:'TFR accumulato',s:[['tfrFondo','TFR accumulato','--s1']],f:eur},
+ {t:'Ferie e permessi residui',s:[['ferieRes','Ferie','--s1'],['permRes','Permessi','--s2']],f:hh}];
+let chartOrd=[];
+function renderCharts(ord){
+ chartOrd=range?ord.filter(b=>ord.length&&mi(b)>mi(ord[ord.length-1])-range):ord;
+ const box=$('charts');
+ if(!box.children.length){box.innerHTML=charts.map((c,i)=>`<div class="ch" id="ch${i}"><h3>${c.t}</h3><div class="lg">${c.s.length>1?c.s.map(s=>`<span><i style="background:var(${s[2]})"></i>${s[1]}</span>`).join(''):''}</div><svg role="img" aria-label="${c.t}"></svg><div class="tip"></div></div>`).join('');
+  charts.forEach((c,i)=>{const el=$('ch'+i),svg=el.querySelector('svg');new ResizeObserver(()=>draw(i)).observe(svg);
+   svg.addEventListener('pointermove',e=>hover(i,e));svg.addEventListener('pointerleave',()=>{el.querySelector('.tip').style.display='none';const g=svg.querySelector('.cross');if(g)g.style.display='none'})})}
+ charts.forEach((c,i)=>draw(i));
+}
+function geo(i){
+ const svg=$('ch'+i).querySelector('svg'),W=svg.clientWidth||600,H=260,c=charts[i];
+ const pts=chartOrd.filter(b=>c.s.some(s=>b[s[0]]!=null));
+ const vals=pts.flatMap(b=>c.s.map(s=>b[s[0]]).filter(v=>v!=null));
+ let mx=Math.max(1,...vals);const st=Math.pow(10,Math.floor(Math.log10(mx/4))),step=[1,2,2.5,5,10].map(m=>m*st).find(s=>mx/s<=5)||st*10;mx=Math.ceil(mx/step)*step;
+ const l=c.f===hh?44:64,r=c.s.length>1?70:16,t=12,b=28;
+ const x0=pts.length?mi(pts[0]):0,x1=pts.length?mi(pts[pts.length-1]):1;
+ const X=v=>l+(x1===x0?(W-l-r)/2:(v-x0)/(x1-x0)*(W-l-r)),Y=v=>t+(1-v/mx)*(H-t-b);
+ return {svg,W,H,c,pts,mx,step,l,r,t,b,X,Y};
+}
+function draw(i){
+ const g=geo(i),{svg,W,H,c,pts,mx,step,l,r,t,b,X,Y}=g;
+ svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+ if(!pts.length){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="var(--mute)" font-size="14">Nessun dato</text>`;return}
+ let s='';
+ for(let v=0;v<=mx+1e-9;v+=step)s+=`<line x1="${l}" x2="${W-r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${l-8}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="var(--mute)">${esc(c.f(v))}</text>`;
+ const every=Math.max(1,Math.ceil(pts.length/Math.max(2,Math.floor((W-l-r)/70))));
+ pts.forEach((p,k)=>{if(k%every===0||k===pts.length-1&&pts.length<=every)s+=`<text x="${X(mi(p))}" y="${H-8}" text-anchor="middle" font-size="12" fill="var(--mute)">${esc(MESI[p.mese-1].slice(0,3)+' '+String(p.anno).slice(2))}</text>`});
+ const ends=[];
+ c.s.forEach(([k,nm,col])=>{const q=pts.filter(p=>p[k]!=null);if(!q.length)return;
+  s+=`<path d="${q.map((p,j)=>(j?'L':'M')+X(mi(p)).toFixed(1)+' '+Y(p[k]).toFixed(1)).join('')}" fill="none" stroke="var(${col})" stroke-width="2" stroke-linejoin="round"/>`;
+  if(q.length<=30)s+=q.map(p=>`<circle cx="${X(mi(p))}" cy="${Y(p[k])}" r="4" fill="var(${col})" stroke="var(--bg)" stroke-width="2"/>`).join('');
+  const e=q[q.length-1];ends.push({y:Y(e[k]),x:X(mi(e)),nm});});
+ if(c.s.length>1){ends.sort((a,b)=>a.y-b.y);for(let j=1;j<ends.length;j++)if(ends[j].y-ends[j-1].y<16)ends[j].y=ends[j-1].y+16;
+  ends.forEach(e=>s+=`<text x="${e.x+10}" y="${e.y+4}" font-size="13" fill="var(--ink)">${esc(e.nm)}</text>`)}
+ s+=`<line class="cross" x1="0" x2="0" y1="${t}" y2="${H-b}" stroke="var(--mute)" style="display:none"/>`;
+ svg.innerHTML=s;
+}
+function hover(i,e){
+ const g=geo(i);if(!g.pts.length)return;
+ const rc=g.svg.getBoundingClientRect(),x=(e.clientX-rc.left)*(g.W/rc.width);
+ let best=g.pts[0];for(const p of g.pts)if(Math.abs(g.X(mi(p))-x)<Math.abs(g.X(mi(best))-x))best=p;
+ const cx=g.X(mi(best)),cr=g.svg.querySelector('.cross');cr.setAttribute('x1',cx);cr.setAttribute('x2',cx);cr.style.display='';
+ const tip=$('ch'+i).querySelector('.tip');
+ tip.innerHTML=`<b>${esc(MESI[best.mese-1]+' '+best.anno)}</b>`+g.c.s.map(([k,nm,col])=>`<div><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:var(${col});margin-inline-end:6px"></i>${esc(nm)}: ${esc(g.c.f(best[k]))}</div>`).join('');
+ tip.style.display='block';const px=cx/g.W*rc.width,tw=tip.offsetWidth;
+ tip.style.left=Math.min(Math.max(0,px+12),rc.width-tw)+'px';tip.style.top=(g.svg.offsetTop+10)+'px';
+}
+
+/* ---------- extraction ---------- */
+function toB64(blob){return new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=ko;r.readAsDataURL(blob)})}
+async function shrink(file){
+ try{const bmp=await createImageBitmap(file),k=Math.min(1,2000/Math.max(bmp.width,bmp.height)),cv=document.createElement('canvas');cv.width=Math.round(bmp.width*k);cv.height=Math.round(bmp.height*k);cv.getContext('2d').drawImage(bmp,0,0,cv.width,cv.height);return await new Promise(r=>cv.toBlob(r,'image/jpeg',.85))}catch{return file}}
+async function extract(file){
+ const isPdf=file.type==='application/pdf'||/\.pdf$/i.test(file.name);
+ const blob=isPdf?file:await shrink(file);
+ if(blob.size>4.2e6)throw new Error('il file è troppo grande (massimo 4 MB)');
+ const res=await ai({action:'estrai',file:{media_type:isPdf?'application/pdf':(blob.type||'image/jpeg'),data:await toB64(blob)}});
+ const arr=(res?.buste||[]).filter(b=>b&&b.anno&&b.mese);
+ if(!arr.length)throw new Error('non ho trovato i dati di una busta paga');
+ return arr.map(b=>{const o={anno:+b.anno,mese:+b.mese,tipo:TIPI[b.tipo]?b.tipo:'ordinaria',azienda:b.azienda||'',note:b.note||'',_src:file.name};F.forEach(([k,,t])=>{if(t==='n')o[k]=num(b[k])});return o});
+}
+async function handle(files){
+ files=[...files].filter(f=>f.type==='application/pdf'||f.type.startsWith('image/')||/\.pdf$/i.test(f.name));
+ if(!files.length)return;
+ if(!PIN){setErr('Inserisci prima la chiave API di Claude in Impostazioni, oppure usa Inserisci a mano.');return}
+ for(const f of files){
+  const msg='Leggo '+f.name+'…';busy.push(msg);renderPending();
+  try{pending.push(...await extract(f));snap()}
+  catch(e){setErr(`Non sono riuscito a leggere ${f.name}: ${e?.message||'errore'}.`)}
+  busy=busy.filter(x=>x!==msg);renderPending();
+ }
+}
+function setErr(t){const n=$('note');n.dataset.err=1;n.innerHTML=`<div class="notice">${esc(t)} <button class="sm" id="errX">Chiudi</button></div>`}
+
+/* ---------- events ---------- */
+const dz=$('drop');
+['dragenter','dragover'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add('over')}));
+['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.remove('over')}));
+dz.addEventListener('drop',e=>handle(e.dataTransfer.files));
+$('pick').onclick=()=>$('file').click();
+$('file').onchange=e=>{handle(e.target.files);e.target.value=''};
+$('manual').onclick=()=>{const d=new Date(),last=[...list].sort((a,b)=>key(b)-key(a))[0];pending.push({anno:d.getFullYear(),mese:d.getMonth()+1,tipo:'ordinaria',azienda:last?.azienda||''});snap();renderPending();$('pending').lastElementChild?.scrollIntoView({behavior:'smooth',block:'center'})};
+$('pending').addEventListener('input',e=>{const t=e.target,i=+t.dataset.i,k=t.dataset.k;if(!pending[i]||!k)return;pending[i][k]=k==='tipo'||k==='azienda'?t.value:k==='mese'||k==='anno'?parseInt(t.value)||pending[i][k]:t.value;snap()});
+$('pending').addEventListener('change',e=>{if(e.target.tagName==='SELECT')renderPending()});
+$('pending').addEventListener('click',async e=>{
+ const s=e.target.closest('[data-save]'),d=e.target.closest('[data-drop]');
+ if(d){pending.splice(+d.dataset.drop,1);snap();renderPending()}
+ if(s){const i=+s.dataset.save,b=pending[i],o={anno:+b.anno,mese:+b.mese,tipo:b.tipo,azienda:String(b.azienda||''),note:String(b.note||''),ignorate:b.ignorate||[]};
+  F.forEach(([k,,t])=>{if(t==='n')o[k]=num(b[k])});
+  if(!(o.anno>1990&&o.anno<2100)){setErr('Controlla l\'anno.');return}
+  s.disabled=true;s.textContent='Salvo…';
+  try{if(b._edit&&b._edit!==idOf(o))await del(b._edit);await save(o);pending.splice(i,1);snap();renderPending()}
+  catch(err){s.disabled=false;s.textContent='Salva';setErr(err?.code==='quota_exceeded'?'Spazio esaurito: elimina qualche busta.':'Salvataggio non riuscito, riprova.')}}
+});
+$('note').addEventListener('click',e=>{if(e.target.id==='errX'){delete $('note').dataset.err;render()}});
+$('anList').addEventListener('click',async e=>{
+ const AN=$('anList')._an||[],x=e.target.closest('[data-exp]'),g=e.target.closest('[data-ign]');
+ if(g){const a=AN[+g.dataset.ign],b=list.find(v=>v.id===a.id);if(!b)return;g.disabled=true;const o={...b,ignorate:[...(b.ignorate||[]),a.code]};delete o.id;delete o.savedAt;try{await save(o)}catch{g.disabled=false}}
+ if(x){const a=AN[+x.dataset.exp],k=a.id+'|'+a.code,L=data(),ord=L.filter(b=>b.tipo==='ordinaria').sort((p,q)=>key(p)-key(q)),j=ord.findIndex(b=>b.id===a.id),ctx=ord.slice(Math.max(0,j-3),j+1).map(({ignorate,savedAt,_src,...r})=>r);
+  explain[k]='Sto chiedendo a Claude…';renderAn(AN);
+  try{const r=await ai({action:'spiega',t:a.t,d:a.d,ctx});explain[k]=String(r.text||'').trim()}
+  catch(err){explain[k]='Non sono riuscito a ottenere una spiegazione: '+(err?.message||'errore')+'.'}
+  renderAn(anomalies(data()))}
+});
+$('arch').addEventListener('click',async e=>{
+ const ed=e.target.closest('[data-ed]'),dl=e.target.closest('[data-del]');
+ if(ed){const b=list.find(v=>v.id===ed.dataset.ed);if(b){pending.push({...b,_edit:b.id});snap();renderPending();$('pending').scrollIntoView({behavior:'smooth'})}}
+ if(dl){const id=dl.dataset.del;if(confirmDel!==id){confirmDel=id;render();setTimeout(()=>{if(confirmDel===id){confirmDel=null;render()}},4000);return}confirmDel=null;dl.disabled=true;try{await del(id)}catch{setErr('Eliminazione non riuscita.')}}
+});
+document.querySelector('.ctrl').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b)return;range=+b.dataset.r;document.querySelectorAll('.ctrl button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderCharts(data().filter(b=>b.tipo==='ordinaria').sort((a,b)=>key(a)-key(b)))});
+$('csv').onclick=async()=>{const rows=[...data()].sort((a,b)=>key(a)-key(b)),h=['anno','mese','tipo',...F.map(f=>f[0])];
+ const t=[h.join(';'),...rows.map(b=>h.map(k=>{const v=b[k];return v==null?'':typeof v==='number'?String(v).replace('.',','):'"'+String(v).replace(/"/g,'""')+'"'}).join(';'))].join('\n');
+ try{await navigator.clipboard.writeText(t);$('csvMsg').textContent='Copiato: incollalo in Excel o Fogli.'}catch{$('csvMsg').textContent='Copia non riuscita.'}};
+
+/* ---------- settings & backup ---------- */
+$('pin').value=PIN;
+$('pinSave').onclick=()=>{PIN=$('pin').value.trim();try{localStorage.setItem('bp-apikey',PIN)}catch{}$('pinMsg').textContent=PIN?'Chiave salvata.':'Chiave rimossa.';delete $('note').dataset.err;render()};
+$('bkExp').onclick=()=>{const blob=new Blob([JSON.stringify({app:'buste-paga',versione:1,esportato:new Date().toISOString(),buste:list},null,1)],{type:'application/json'}),a=document.createElement('a'),d=new Date();a.href=URL.createObjectURL(blob);a.download=`buste-paga-backup-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);$('bkMsg').textContent='Backup creato con '+list.length+' buste.'};
+$('bkImp').onclick=()=>$('bkFile').click();
+function parseCsv(t){const L=t.trim().split(/\r?\n/),sep=L[0].includes(';')?';':',',h=L[0].split(sep).map(x=>x.replace(/"/g,'').trim());return L.slice(1).map(l=>{const v=[];let cur='',q=false;for(const ch of l){if(ch==='"'){q=!q;continue}if(ch===sep&&!q){v.push(cur);cur='';continue}cur+=ch}v.push(cur);const o={};h.forEach((k,i)=>o[k]=v[i]);return o})}
+$('bkFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+ try{const t=await f.text();let rows;if(/^\s*[\[{]/.test(t)){const j=JSON.parse(t);rows=Array.isArray(j)?j:j.buste}else rows=parseCsv(t);
+  let n=0;for(const r of rows||[]){const o={anno:parseInt(r.anno),mese:parseInt(r.mese),tipo:TIPI[r.tipo]?r.tipo:'ordinaria',azienda:String(r.azienda||''),note:String(r.note||''),ignorate:Array.isArray(r.ignorate)?r.ignorate:[]};if(!(o.anno>1990&&o.mese>=1&&o.mese<=12))continue;F.forEach(([k,,tp])=>{if(tp==='n')o[k]=num(r[k])});o.id=idOf(o);o.savedAt=new Date().toISOString();list=list.filter(x=>x.id!==o.id).concat(o);n++}
+  lsSave();render();$('bkMsg').textContent=n?`Importate ${n} buste.`:'Nel file non ho trovato buste paga.'}
+ catch{$('bkMsg').textContent='Il file non è un backup valido.'}};
+function snap(){try{sessionStorage.setItem('bp-pending',JSON.stringify(pending))}catch{}}
+try{pending=JSON.parse(sessionStorage.getItem('bp-pending')||'[]')}catch{}
+render();init();
+}
+</script>
+</body>
+</html>
