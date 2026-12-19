@@ -22,7 +22,8 @@
 --s1:light-dark(#257de0,#338ced);--s2:light-dark(#f47230,#e76624);
 --crit:#dc3c3d;--warn:#fbb315;--good:#0aac23;--info:light-dark(#257de0,#338ced)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
+*{box-sizing:border-box;min-width:0;touch-action:manipulation}
+html,body{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif;font-weight:800;line-height:1.05;margin:0}
 h1{font-size:clamp(36px,6vw,52px)}h2{font-size:clamp(28px,4vw,36px);margin-bottom:6px}h3{font-size:22px}
@@ -195,9 +196,9 @@ footer{padding:28px 0 48px;font-size:14px;color:var(--mute)}
  <a href="#anomalie" data-tab="anomalie"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg>Anomalie<b id="anBadge" hidden></b></a>
  <a href="#buste" data-tab="buste"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l4 4v16H6z"/><path d="M9 11h7M9 15h7M9 7h3"/></svg>Buste paga</a>
 </nav>
-<footer><div class="wrap" id="foot"><b>Versione 6</b> · I PDF vengono letti direttamente sul telefono e non vengono inviati a nessuno. Solo se inserisci una chiave API di Claude, le foto e le spiegazioni passano da Anthropic. Non c'è nessun server: i dati restano su questo dispositivo.</div></footer>
+<footer><div class="wrap" id="foot"><b>Versione 7</b> · I PDF vengono letti direttamente sul telefono e non vengono inviati a nessuno. Solo se inserisci una chiave API di Claude, le foto e le spiegazioni passano da Anthropic. Non c'è nessun server: i dati restano su questo dispositivo.</div></footer>
 
-<script src="parser.js?v=6"></script>
+<script src="parser.js?v=7"></script>
 <script>
 {
 const MESI=['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];

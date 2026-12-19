@@ -54,7 +54,7 @@
     const out = { anno: null, mese: null, tipo: 'ordinaria', azienda: '', note: '' };
 
     // mese e anno
-    const mens = find(/^MENSILIT/);
+    const mens = find(/^MENSILIT|^MESEDIRETRIBUZIONE/);
     let cand = mens ? items.filter(i => i.y < mens.y && i.y > mens.y - 25 && i.x < mens.x + 80) : [];
     if (!cand.length) cand = items.filter(i => MESI.some(m => i.u.startsWith(m)) || /TREDICES|QUATTORDICES/.test(i.u));
     for (const c of cand) {
@@ -68,13 +68,16 @@
       }
     }
     // azienda: prima riga in alto
-    const top = items.filter(i => /[A-Z]{3}/.test(i.u)).sort((a, b) => b.y - a.y || a.x - b.x)[0];
+    const ditta = find(/^DITTA$/);
+    const dv = ditta && items.filter(i => i.y < ditta.y - 1 && i.y > ditta.y - 22 && Math.abs(i.x - ditta.x) < 15 && /[A-Z]{3}/.test(i.u)).sort((a, b) => b.y - a.y)[0];
+    const top = dv || items.filter(i => /[A-Z]{3}/.test(i.u)).sort((a, b) => b.y - a.y || a.x - b.x)[0];
     if (top) out.azienda = top.s;
 
     // totali
     const tot = find(/^TOTALI$/);
     const tr = sameRow(tot);
     if (tr.length) out.lordo = toNum(tr[0].s);
+    if (out.lordo == null) out.lordo = below(find(/^TOTALECOMPETENZE$/));
     out.netto = below(find(/^NETTO(IN)?BUSTA|^NETTODELMESE|^NETTOAPAGARE/));
     // etichetta cercata sull'intera riga (le parole possono essere spezzate)
     const lineFind = re => {
@@ -88,13 +91,20 @@
     const trCol = find(/^TRATTENUTE$/);
     const pickTr = lab => { const r = sameRow(lab); if (!r.length) return null; return toNum((trCol ? r.sort((a, b) => ov(b, trCol) - ov(a, trCol))[0] : r[r.length - 1]).s); };
     out.inps = pickTr(lineFind(/CONTRIBUTIINPS|CONTR\.?IVS|CONTRIBUTOIVS/));
-    out.irpef = below(find(/^IRPEFNETTA/), 20);
+    if (out.inps == null) {
+      // formato con il riquadro contributi: INPS meno gli eventuali esoneri
+      let t = 0, any = false;
+      for (const l of items.filter(i => /^INPS/.test(i.u))) { const n = sameRow(l)[0]; if (n && n.x - (l.x + l.w) < 140) { t += toNum(n.s); any = true; } }
+      if (any) out.inps = +t.toFixed(2);
+    }
+    out.irpef = below(find(/^IRPEFNETTA$/) || find(/^IRPEFNETTA/), 20);
     if (out.irpef == null) out.irpef = pickTr(lineFind(/RITENUTEIRPEF/));
 
     // TFR
     out.tfrMese = below(find(/^TFRMATURATOMESE|^QUOTAT\.?F\.?R\.?MESE$/));
     if (out.tfrMese == null) { const r = sameRow(find(/QUOTATFRMESE/)); if (r.length) out.tfrMese = toNum(r[0].s); }
-    out.tfrBase = below(find(/^RETRIBUZIONEUTILETFR|^RETRIB\.?UTILET\.?F\.?R/));
+    if (out.tfrMese == null) out.tfrMese = below(find(/^TFRTOTALE$/));
+    out.tfrBase = below(find(/^RETRIBUZIONEUTILETFR|^RETRIB\.?UTILET\.?F\.?R|^RETR\.?UTILETFR/));
     out.tfrFondo = below(find(/^TFRSPETTANTE|^FONDOT\.?F\.?R|^T\.?F\.?R\.?ACCANTONATO|^TFRAL/));
 
     // ferie e permessi: tabella ANNO PREC. / MATURATO / GODUTO / RESIDUO
@@ -120,6 +130,31 @@
         out.permMatP = +sum('mat').toFixed(2); out.permGodP = +sum('god').toFixed(2);
         out.permRes = rows.some(v => v.res != null) ? +sum('res').toFixed(2) : null;
       }
+    }
+
+    // formato a riquadri: FERIE / PERMESSI ... ciascuno con RES. ANNI PREC. / MATURATI / GODUTI / RESIDUI TOTALI
+    if (out.ferieRes == null && out.permRes == null) {
+      const groups = { ferie: [], perm: [] };
+      for (const h of items.filter(i => i.u === 'MATURATI')) {
+        const row = items.filter(i => Math.abs(i.y - h.y) < 3);
+        const left = row.filter(i => /^RES\.?ANNIPREC/.test(i.u) && i.x < h.x).sort((a, b) => b.x - a.x)[0];
+        const god = row.filter(i => /^GODUTI$/.test(i.u) && i.x > h.x).sort((a, b) => a.x - b.x)[0];
+        const res = god && row.filter(i => /^RESIDUI/.test(i.u) && i.x > god.x).sort((a, b) => a.x - b.x)[0];
+        if (!res) continue;
+        const x0 = (left || h).x, x1 = res.x + res.w;
+        const sec = items.filter(i => i.y > h.y + 3 && i.y < h.y + 20 && i.x + i.w > x0 && i.x < x1 && /^(FERIE|PERMESSI)/.test(i.u)).sort((a, b) => a.y - b.y)[0];
+        if (!sec || /BANCAORE/.test(sec.u)) continue;
+        const cols = { prec: left, mat: h, god, res }, v = {};
+        for (const n of nums.filter(n => n.y < h.y - 2 && n.y > h.y - 16 && n.x + n.w > x0 - 5 && n.x < x1 + 5)) {
+          let best = null, sc = -10;
+          for (const [k, c] of Object.entries(cols)) if (c) { const s = ov(n, c); if (s > sc) { sc = s; best = k; } }
+          if (best && v[best] == null) v[best] = toNum(n.s);
+        }
+        groups[/^FERIE/.test(sec.u) ? 'ferie' : 'perm'].push(v);
+      }
+      const sum = (a, k) => +a.reduce((t, v) => t + (v[k] || 0), 0).toFixed(2);
+      if (groups.ferie.length) { const a = groups.ferie; out.ferieMatP = sum(a, 'mat'); out.ferieGodP = sum(a, 'god'); out.ferieRes = sum(a, 'res'); }
+      if (groups.perm.length) { const a = groups.perm; out.permMatP = sum(a, 'mat'); out.permGodP = sum(a, 'god'); out.permRes = sum(a, 'res'); }
     }
 
     // straordinari: righe delle voci con STRAORD, colonna ORE/GIORNI
