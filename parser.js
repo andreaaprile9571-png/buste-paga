@@ -112,11 +112,12 @@
       };
       const lab = re => items.find(i => re.test(i.u) && i.y < hdr.y && i.x < hdr.x);
       const fe = rowVals(lab(/^FERIE$/));
-      if (Object.keys(fe).length) { out.ferieMat = fe.mat ?? 0; out.ferieGod = fe.god ?? 0; out.ferieRes = fe.res ?? null; }
+      // in TeamSystem MATURATO e GODUTO sono progressivi dall'inizio dell'anno
+      if (Object.keys(fe).length) { out.ferieMatP = fe.mat ?? 0; out.ferieGodP = fe.god ?? 0; out.ferieRes = fe.res ?? null; }
       const rows = [lab(/^PERMESSI$/), lab(/^R\.?O\.?L\.?$/), lab(/^EXFEST/)].map(rowVals).filter(v => Object.keys(v).length);
       if (rows.length) {
         const sum = k => rows.reduce((a, v) => a + (v[k] || 0), 0);
-        out.permMat = +sum('mat').toFixed(2); out.permGod = +sum('god').toFixed(2);
+        out.permMatP = +sum('mat').toFixed(2); out.permGodP = +sum('god').toFixed(2);
         out.permRes = rows.some(v => v.res != null) ? +sum('res').toFixed(2) : null;
       }
     }
