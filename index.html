@@ -154,15 +154,16 @@ footer{padding:28px 0 48px;font-size:14px;color:var(--mute)}
  <div class="wrap">
   <h2>Impostazioni e backup</h2>
   <div class="charts" style="gap:20px">
-   <div><h3>Chiave API di Claude</h3><p class="muted">Serve per leggere le buste in automatico e per le spiegazioni. La crei su <a href="https://console.anthropic.com/settings/keys">console.anthropic.com</a>; resta salvata solo su questo telefono e va solo ad Anthropic. Senza chiave puoi comunque inserire i dati a mano.</p>
+   <div><h3>Chiave API di Claude (facoltativa)</h3><p class="muted">Non serve: i PDF vengono letti gratis direttamente sul telefono. La chiave aggiunge le spiegazioni delle anomalie e la lettura di foto o di cedolini in formati diversi. La crei su <a href="https://console.anthropic.com/settings/keys">console.anthropic.com</a>; resta salvata solo su questo telefono e va solo ad Anthropic. Senza chiave puoi comunque inserire i dati a mano.</p>
     <div style="display:flex;gap:10px"><input id="pin" type="password" autocomplete="off" placeholder="sk-ant-…"><button class="pri" id="pinSave">Salva</button></div><p id="pinMsg" class="muted" aria-live="polite"></p></div>
    <div><h3>Backup</h3><p class="muted">I dati stanno solo su questo dispositivo. Fai un backup ogni tanto, e usalo per spostarli su un altro telefono. Puoi importare anche il CSV copiato dall'app su Claude.</p>
     <div class="tools"><button id="bkExp">Esporta backup</button><button id="bkImp">Importa backup o CSV</button><input type="file" id="bkFile" accept=".json,.csv,.txt,application/json,text/csv,text/plain" hidden></div><p id="bkMsg" class="muted" aria-live="polite"></p></div>
   </div>
  </div>
 </section>
-<footer><div class="wrap" id="foot">Le buste vengono inviate direttamente ad Anthropic (Claude) solo per leggerne i valori e spiegare le anomalie. Non c'è nessun server: dati e chiave restano su questo dispositivo.</div></footer>
+<footer><div class="wrap" id="foot">I PDF vengono letti direttamente sul telefono e non vengono inviati a nessuno. Solo se inserisci una chiave API di Claude, le foto e le spiegazioni passano da Anthropic. Non c'è nessun server: i dati restano su questo dispositivo.</div></footer>
 
+<script src="parser.js"></script>
 <script>
 {
 const MESI=['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
@@ -298,7 +299,7 @@ function render(){
  $('figs').innerHTML=fg.map(([a,b,c])=>`<div class="fig"><span>${esc(a)}</span><b>${esc(b)}</b><div class="d">${esc(c)}</div></div>`).join('');
  let n='';
  if(isDemo())n+='<div class="notice"><b>Dati di esempio.</b> Stai vedendo una busta paga inventata per mostrare come funziona l\'app. Spariscono appena carichi la tua prima busta.</div>';
- if(!PIN)n+='<div class="notice">Per leggere le buste in automatico inserisci la tua chiave API di Claude in <a href="#impostazioni">Impostazioni</a>.</div>';
+ 
   if(!$('note').dataset.err)$('note').innerHTML=n;
  renderPending();renderAn(AN);renderCharts(ord);renderTable(L,AN);
 }
@@ -328,7 +329,7 @@ function renderAn(AN){
  $('anList').innerHTML=AN.map((a,j)=>{const k=a.id+'|'+a.code,e=explain[k];return `<div class="an"><span class="ic" style="background:${st[a.lv][0]}" aria-hidden="true">${st[a.lv][1]}</span>
   <div class="t">${esc(a.t)}<span class="tag">${st[a.lv][2]}</span></div><div>${esc(a.d)}</div>
   ${e?`<div class="x">${esc(e)}</div>`:''}
-  <div class="row">${sample?`<button class="sm" data-exp="${j}" ${e==='Sto chiedendo a Claude…'?'disabled':''}>Spiegami cosa controllare</button>`:''}${isDemo()?'':`<button class="sm" data-ign="${j}">Ignora</button>`}</div></div>`}).join('');
+  <div class="row">${PIN?`<button class="sm" data-exp="${j}" ${e==='Sto chiedendo a Claude…'?'disabled':''}>Spiegami cosa controllare</button>`:''}${isDemo()?'':`<button class="sm" data-ign="${j}">Ignora</button>`}</div></div>`}).join('');
  $('anList')._an=AN;
 }
 function renderTable(L,AN){
@@ -395,8 +396,18 @@ function hover(i,e){
 function toB64(blob){return new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=ko;r.readAsDataURL(blob)})}
 async function shrink(file){
  try{const bmp=await createImageBitmap(file),k=Math.min(1,2000/Math.max(bmp.width,bmp.height)),cv=document.createElement('canvas');cv.width=Math.round(bmp.width*k);cv.height=Math.round(bmp.height*k);cv.getContext('2d').drawImage(bmp,0,0,cv.width,cv.height);return await new Promise(r=>cv.toBlob(r,'image/jpeg',.85))}catch{return file}}
+let pdfReady=null;
+function loadPdf(){return pdfReady||=new Promise((ok,ko)=>{const s=document.createElement('script');s.src='pdf.min.js';s.onload=()=>{window.pdfjsLib.GlobalWorkerOptions.workerSrc='pdf.worker.min.js';ok(window.pdfjsLib)};s.onerror=()=>{pdfReady=null;ko(new Error('lettore PDF non disponibile'))};document.head.appendChild(s)})}
+async function localRead(file){
+ const lib=await loadPdf(),pdf=await lib.getDocument({data:await file.arrayBuffer()}).promise,out=[];
+ for(let n=1;n<=Math.min(pdf.numPages,6);n++){const tc=await (await pdf.getPage(n)).getTextContent();const r=window.parsePayslip(tc.items.map(i=>({s:i.str,x:i.transform[4],y:i.transform[5],w:i.width})));if(r.ok)out.push(r)}
+ return out;
+}
 async function extract(file){
  const isPdf=file.type==='application/pdf'||/\.pdf$/i.test(file.name);
+ if(isPdf){let loc=[];try{loc=await localRead(file)}catch(e){}
+  if(loc.length&&(loc[0].qualita>=3||!PIN))return loc.map(b=>{const o={anno:b.anno,mese:b.mese,tipo:b.tipo,azienda:b.azienda,note:b.qualita<5?'Alcuni valori non sono stati trovati: controllali sul cedolino.':'',_src:file.name+' (letta sul telefono)'};F.forEach(([k,,t])=>{if(t==='n')o[k]=b[k]??null});return o})}
+ if(!PIN)throw new Error(isPdf?'non riconosco il formato di questa busta. Puoi inserire i dati a mano, oppure aggiungere una chiave API di Claude in Impostazioni':'per leggere una foto serve la chiave API di Claude (Impostazioni). In alternativa carica il PDF');
  const blob=isPdf?file:await shrink(file);
  if(blob.size>4.2e6)throw new Error('il file è troppo grande (massimo 4 MB)');
  const res=await ai({action:'estrai',file:{media_type:isPdf?'application/pdf':(blob.type||'image/jpeg'),data:await toB64(blob)}});
@@ -407,7 +418,6 @@ async function extract(file){
 async function handle(files){
  files=[...files].filter(f=>f.type==='application/pdf'||f.type.startsWith('image/')||/\.pdf$/i.test(f.name));
  if(!files.length)return;
- if(!PIN){setErr('Inserisci prima la chiave API di Claude in Impostazioni, oppure usa Inserisci a mano.');return}
  for(const f of files){
   const msg='Leggo '+f.name+'…';busy.push(msg);renderPending();
   try{pending.push(...await extract(f));snap()}
